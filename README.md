@@ -1,55 +1,95 @@
 # XG_Comm_Tester
 
-A lightweight C++ utility for establishing TCP/IP communication with **Keyence XG-X Series** vision controllers. This tool allows users to send custom commands (CC commands) and receive real-time alignment data or status responses from the controller.
+A lightweight C++17 tool for sending custom commands (CC commands) to **Keyence XG-X Series** vision controllers via TCP/IP and receiving structured alignment data or status responses.
 
-### Features
+## Features
 
-- **TCP/IP Socket Communication**: Implemented using Winsock2 for low-latency interaction.
-- **Static Polymorphism**: Supports both parameterized and non-parameterized commands via function overloading.
-- **Protocol Compliance**: Automatically formats parameters to meet XG-X requirements (Sign + 7-digit integer + 3-digit decimal).
-- **Real-time Feedback**: Captures and displays both the Acknowledgement (Ack) and the Data response from the controller.
+- **RAII TCP Client** — automatic socket lifecycle management, no resource leaks
+- **Receive Timeout** — configurable (default 5 s), prevents infinite blocking
+- **Protocol Layer** — clean separation between transport (XgClient) and command encoding/parsing (XgProtocol)
+- **Command-Line Interface** — no recompilation needed to change IP, port, or command
+- **Structured Response Parsing** — distinguishes Ack / Error / Data responses
 
-### Technical Specifications
+## Build
 
-- **Language**: C++
-- **IDE**: Microsoft Visual Studio (MSVS)
-- **Library**: `ws2_32.lib` (Winsock2)
-- **Default Port**: 8500
-- **Termination Character**: `CR` (`\r`)
+### Prerequisites
+- CMake ≥ 3.15
+- A C++17 compiler (MSVC 2019+ or MinGW-w64)
+- Windows (Winsock2)
 
-### Communication Protocol
-
-The tool follows the XG-X custom command format:
-- **Request**: `CC, [CommandID], [Param1], [Param2], [Param3]\r`
-- **Response 1 (Ack)**: `CC\r` or `ER, [ErrorCode]\r`
-- **Response 2 (Data)**: `[Value1], [Value2], [Value3], [Value4]\r`
-
-### Setup & Installation
-
-1. **Clone the repository**:
-   `git clone https://github.com/your-username/XG_Comm_Tester.git`
-
-- Open in Visual Studio:
-  - Open XG_Comm_Tester.sln.
-  - Ensure the build configuration is set to x64 or x86.
-- Network Configuration:
-  - Set your PC's IP address to the same subnet as the XG-X controller (e.g., 192.168.0.100).
-  - Ensure the controller's IP is correctly set in the XG_IP constant within the code.
-- Build and Run:
-  - Press F5 to compile and execute.
-
-### Usage Example
-
-```
-// Example 1: Send a command without parameters (e.g., Reset)
-sendXGCommand(4); 
-
-// Example 2: Send a command with parameters (e.g., Calibration/Alignment)
-sendXGCommand(117, 100.5, 200.1, 0.0);
+### Build (Windows)
+```bash
+cmake -B build -G "Visual Studio 17 2022"
+cmake --build build --config Release
 ```
 
-### Troubleshooting
-- Connection Failed: Check if the physical Ethernet cable is connected and the IP addresses are in the same subnet.
-- ER Response: Ensure the CommandID is correctly mapped to a Pipeline/Trigger in the VisionEditor.
-- Timeout: Verify that the controller's TCP/IP Server is enabled and the port (8500) is open.
-- Developed for industrial vision system integration.
+Or with any CMake-compatible compiler:
+```bash
+cmake -B build
+cmake --build build
+```
+
+## Usage
+
+```
+XG_Comm_Tester <ip> <port> <commandId> [p1] [p2] [p3]
+```
+
+### Examples
+
+```bash
+# Trigger a pipeline (no parameters)
+XG_Comm_Tester.exe 192.168.0.10 8500 15
+
+# Send alignment command with parameters
+XG_Comm_Tester.exe 192.168.0.10 8500 2 100.5 200.1 0.0
+```
+
+### Output
+
+```
+Connecting to 192.168.0.10:8500...
+Connected.
+
+Sending: CC, 2, +100.500, +200.100, +0.000
+Ack: OK (CC)
+Data: 100.523, 200.087, -0.012, 0.005
+```
+
+## Communication Protocol
+
+| Direction | Format | Example |
+|-----------|--------|---------|
+| Request | `CC, <id>[, <p1>, <p2>, <p3>]\r` | `CC, 2, +100.500, +200.100, +0.000\r` |
+| Ack | `CC\r` or `ER, <code>\r` | `CC\r` |
+| Data | `<v1>, <v2>, <v3>, <v4>\r` | `100.523, 200.087, -0.012, 0.005\r` |
+
+Parameters are formatted as signed numbers with 3 decimal places.
+
+## Project Structure
+
+```
+src/
+├── main.cpp        # Entry point, CLI parsing, I/O
+├── XgClient.h      # RAII TCP connection (Winsock2, timeout)
+└── XgProtocol.h    # Command building + response parsing (pure functions)
+```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| `connect() failed: 10061` | Controller not reachable — check IP, cable, firewall |
+| `connect() failed: 10060` | Timeout — verify TCP/IP Server is enabled on controller |
+| `Ack: ERROR code=...` | Command ID not mapped in VisionEditor |
+| `Data: (no data / timeout)` | Command doesn't return data, or controller busy |
+
+## Network Configuration
+
+1. Set your PC's IP to the same subnet as the XG-X (e.g., `192.168.0.100`)
+2. Ensure the XG-X TCP/IP Server is enabled (VisionEditor → Network → TCP/IP Server)
+3. Default port: **8500**
+
+## License
+
+MIT — see [LICENSE](LICENSE).

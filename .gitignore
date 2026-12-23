@@ -1,6 +1,10 @@
-# Visual Studio Temporary Files
-.vs/
+# Build directories
+build/
 out/
+cmake-build-*/
+
+# Visual Studio
+.vs/
 x64/
 Debug/
 Release/
@@ -18,7 +22,8 @@ Release/
 *.dll
 *.lib
 *.obj
+*.o
 
-# OS generated files
+# OS
 Thumbs.db
 .DS_Store
