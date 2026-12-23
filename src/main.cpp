@@ -24,7 +24,7 @@ static void printResponse(const xg::Response& r, const char* label) {
         case xg::Response::ACK:
             std::cout << "OK (CC)\n";
             break;
-        case xg::Response::ERROR:
+        case xg::Response::ERR:
             std::cout << "ERROR code=" << r.errorCode << "\n";
             break;
         case xg::Response::DATA: {

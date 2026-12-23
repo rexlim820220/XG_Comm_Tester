@@ -12,4 +12,5 @@ target_include_directories(XG_Comm_Tester PRIVATE src/)
 
 if(WIN32)
     target_link_libraries(XG_Comm_Tester PRIVATE ws2_32)
+    target_compile_options(XG_Comm_Tester PRIVATE /utf-8)
 endif()

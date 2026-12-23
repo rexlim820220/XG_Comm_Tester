@@ -33,7 +33,7 @@ inline std::string buildCommand(int commandId,
 
 /// Parsed response from the XG-X controller.
 struct Response {
-    enum Type { ACK, ERROR, DATA, EMPTY } type = EMPTY;
+    enum Type { ACK, ERR, DATA, EMPTY } type = EMPTY;
     int errorCode = 0;              // valid when type == ERROR
     std::vector<double> values;     // valid when type == DATA
 };
@@ -54,7 +54,7 @@ inline Response parseResponse(const std::string& raw) {
     if (s == "CC") {
         r.type = Response::ACK;
     } else if (s.substr(0, 3) == "ER,") {
-        r.type = Response::ERROR;
+        r.type = Response::ERR;
         r.errorCode = std::atoi(s.c_str() + 3);
     } else {
         // Try to parse as comma-separated numbers
